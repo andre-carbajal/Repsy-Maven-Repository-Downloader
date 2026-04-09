@@ -1,0 +1,13 @@
+[project]
+name = "repsy-scraper"
+version = "0.1.0"
+description = "Script para descargar repositorio Maven de Repsy"
+requires-python = ">=3.9"
+dependencies = [
+    "requests>=2.31.0",
+    "python-dotenv>=1.0.0",
+    "tqdm>=4.66.0",
+]
+
+[tool.uv]
+managed = true
