@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Script auxiliar para monitorear el progreso de la descarga.
-Muestra estadísticas en tiempo real del directorio backup.
+Auxiliary script to monitor the download progress.
+Shows real-time statistics from the backup directory.
 """
 
 import os
@@ -10,8 +10,8 @@ from pathlib import Path
 from datetime import datetime
 
 
-def get_dir_stats(directory):
-    """Obtiene estadísticas del directorio."""
+def get_statistics(directory):
+    """Gets directory statistics."""
     total_files = 0
     total_size = 0
 
@@ -30,7 +30,7 @@ def get_dir_stats(directory):
 
 
 def format_size(size_bytes):
-    """Formatea bytes a unidad legible."""
+    """Formats bytes to readable unit."""
     for unit in ["B", "KB", "MB", "GB"]:
         if size_bytes < 1024:
             return f"{size_bytes:.2f} {unit}"
@@ -42,20 +42,20 @@ def main():
     backup_dir = Path("./backup")
 
     if not backup_dir.exists():
-        print("❌ Directorio backup/ no encontrado")
+        print("❌ backup/ directory not found")
         return 1
 
     print("\n" + "=" * 60)
-    print("📊 MONITOR DE DESCARGA")
+    print("📊 DOWNLOAD MONITOR")
     print("=" * 60)
 
     while True:
         try:
-            files, size = get_dir_stats(backup_dir)
+            files, size = get_statistics(backup_dir)
 
-            # Limpiar pantalla (aproximado)
+            # Clear screen (approximate)
             print(
-                f"\r⏰ {datetime.now().strftime('%H:%M:%S')} | 📁 Archivos: {files:>5} | 💾 Tamaño: {format_size(size):>10}      ",
+                f"\r⏰ {datetime.now().strftime('%H:%M:%S')} | 📁 Files: {files:>5} | 💾 Size: {format_size(size):>10}      ",
                 end="",
                 flush=True,
             )
@@ -64,7 +64,7 @@ def main():
 
             time.sleep(1)
         except KeyboardInterrupt:
-            print("\n\n✅ Monitor detenido")
+            print("\n\n✅ Monitor stopped")
             print("=" * 60 + "\n")
             return 0
         except Exception as e:

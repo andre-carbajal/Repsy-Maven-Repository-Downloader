@@ -1,7 +1,7 @@
 [project]
 name = "repsy-scraper"
 version = "0.1.0"
-description = "Script para descargar repositorio Maven de Repsy"
+description = "Python script to download a complete Maven repository from Repsy"
 requires-python = ">=3.9"
 dependencies = [
     "requests>=2.31.0",

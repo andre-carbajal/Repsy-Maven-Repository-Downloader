@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Script para descargar todo el repositorio Maven de Repsy.
-Mantiene la estructura Maven estándar (groupId/artifactId/version).
+Script to download the entire Maven repository from Repsy.
+Maintains the standard Maven structure (groupId/artifactId/version).
 """
 
 import os
@@ -15,16 +15,16 @@ from tqdm import tqdm
 from dotenv import load_dotenv
 import time
 
-# Cargar variables de entorno
+# Load environment variables
 load_dotenv()
 
-# Configuración
+# Configuration
 BACKUP_DIR = Path(os.getenv("MAVEN_BACKUP_DIR", "./backup"))
 
-# URLs de Repsy - CORRECTAS
+# Repsy URLs - CORRECT
 REPSY_BASE = "https://repo.repsy.io/mvn/anvian/anvians-lib/"
 
-# Configurar logging
+# Configure logging
 LOG_DIR = BACKUP_DIR / "logs"
 LOG_DIR.mkdir(parents=True, exist_ok=True)
 LOG_FILE = LOG_DIR / f"download_{datetime.now().strftime('%Y%m%d_%H%M%S')}.log"
@@ -52,19 +52,19 @@ class MavenRepositoryDownloader:
         self.start_time = None
         self.end_time = None
 
-    def get_repository_index(self):
-        """Obtiene el índice del repositorio desde Repsy."""
-        logger.info("Obteniendo índice del repositorio...")
+    def get_index(self):
+        """Gets the repository index from Repsy."""
+        logger.info("Getting repository index...")
 
         try:
             artifacts = self._crawl_repository()
             return artifacts
         except Exception as e:
-            logger.error(f"Error fatal obteniendo índice: {e}", exc_info=True)
+            logger.error(f"Fatal error getting index: {e}", exc_info=True)
             return []
 
     def _crawl_repository(self):
-        """Rastrea el repositorio HTML para encontrar artefactos."""
+        """Crawls the repository HTML to find artifacts."""
         artifacts = []
         visited = set()
         queue = [""]
@@ -83,26 +83,26 @@ class MavenRepositoryDownloader:
             url = f"{REPSY_BASE}{path}"
 
             try:
-                logger.debug(f"Rastreando: {url}")
+                logger.debug(f"Crawling: {url}")
                 response = self.session.get(url, timeout=15, allow_redirects=True)
                 response.raise_for_status()
 
-                # Buscar enlaces usando regex - href="..." o href='...'
+                # Search for links using regex - href="..." or href='...'
                 href_pattern = r'href=["\'](.*?)["\']'
                 links = re.findall(href_pattern, response.text)
 
-                logger.debug(f"  → Encontrados {len(links)} enlaces")
+                logger.debug(f"  → Found {len(links)} links")
 
                 for link in links:
-                    # Ignorar casos especiales
+                    # Ignore special cases
                     if not link or link.startswith("?") or link.startswith("#"):
                         continue
 
-                    # Ignorar enlaces externos
+                    # Ignore external links
                     if link.startswith("http") or link.startswith("//"):
                         continue
 
-                    # Ignorar archivos web
+                    # Ignore web files
                     if any(
                         link.endswith(x)
                         for x in [
@@ -120,27 +120,27 @@ class MavenRepositoryDownloader:
                     ):
                         continue
 
-                    # Normalizar la ruta
+                    # Normalize the path
                     if link == "../":
                         continue
 
-                    # Construir ruta completa
+                    # Build full path
                     if path:
                         full_path = path.rstrip("/") + "/" + link.lstrip("/")
                     else:
                         full_path = link
 
-                    # Normalizar slashes
+                    # Normalize slashes
                     full_path = full_path.replace("//", "/")
 
-                    # Si termina con / es un directorio - agregar a la cola
+                    # If it ends with / it's a directory - add to queue
                     if link.endswith("/"):
                         if full_path not in visited and full_path not in queue:
                             queue.append(full_path)
-                            logger.debug(f"    • Directorio encontrado: {full_path}")
-                    # Si es un archivo, agregarlo
+                            logger.debug(f"    • Directory found: {full_path}")
+                    # If it's a file, add it
                     else:
-                        # Filtrar archivos que probablemente sean artefactos Maven
+                        # Filter files that are likely Maven artifacts
                         # (jar, pom, war, ear, zip, asc, md5, sha1, etc.)
                         artifact_extensions = [
                             ".jar",
@@ -163,48 +163,48 @@ class MavenRepositoryDownloader:
                         ]
                         if any(full_path.endswith(x) for x in artifact_extensions):
                             artifacts.append(full_path)
-                            logger.debug(f"    • Artefacto encontrado: {full_path}")
+                            logger.debug(f"    • Artifact found: {full_path}")
 
             except requests.exceptions.Timeout:
-                logger.warning(f"Timeout rastreando {url}")
+                logger.warning(f"Timeout crawling {url}")
                 continue
             except requests.exceptions.ConnectionError as e:
-                logger.warning(f"Error de conexión en {url}: {e}")
+                logger.warning(f"Connection error at {url}: {e}")
                 continue
             except requests.exceptions.RequestException as e:
-                logger.warning(f"Error HTTP en {url}: {e}")
+                logger.warning(f"HTTP error at {url}: {e}")
                 continue
             except Exception as e:
-                logger.warning(f"Error procesando {url}: {e}")
+                logger.warning(f"Error processing {url}: {e}")
                 continue
 
         logger.info(
-            f"Rastreo completado: {len(artifacts)} artefactos en {len(visited)} directorios"
+            f"Crawl completed: {len(artifacts)} artifacts in {len(visited)} directories"
         )
         return artifacts
 
     def download_artifact(self, artifact_path):
-        """Descarga un artefacto individual."""
+        """Downloads a single artifact."""
         url = f"{REPSY_BASE}{artifact_path}"
         local_path = self.backup_dir / artifact_path
 
-        # Crear directorio si no existe
+        # Create directory if it doesn't exist
         local_path.parent.mkdir(parents=True, exist_ok=True)
 
         try:
-            # HEAD request para obtener info del archivo
+            # HEAD request to get file info
             head_response = self.session.head(url, timeout=15, allow_redirects=True)
             remote_size = int(head_response.headers.get("Content-Length", 0))
 
-            # Verificar si el archivo ya existe y tiene el mismo tamaño
+            # Check if file already exists and has the same size
             if local_path.exists():
                 local_size = local_path.stat().st_size
                 if local_size == remote_size and remote_size > 0:
                     self.stats["files_skipped"] += 1
-                    logger.debug(f"⊘ Omitido (existe): {artifact_path}")
+                    logger.debug(f"⊘ Skipped (exists): {artifact_path}")
                     return True
 
-            # Descargar el archivo
+            # Download the file
             response = self.session.get(
                 url, timeout=30, stream=True, allow_redirects=True
             )
@@ -227,57 +227,57 @@ class MavenRepositoryDownloader:
 
             self.stats["files_downloaded"] += 1
             self.stats["total_size"] += total_size
-            logger.info(f"✓ Descargado: {artifact_path} ({total_size / 1024:.1f} KB)")
+            logger.info(f"✓ Downloaded: {artifact_path} ({total_size / 1024:.1f} KB)")
             return True
 
         except requests.exceptions.Timeout:
             self.stats["files_failed"] += 1
-            error_msg = f"✗ Timeout descargando {artifact_path}"
+            error_msg = f"✗ Timeout downloading {artifact_path}"
             logger.error(error_msg)
             self.stats["errors"].append(error_msg)
             return False
         except Exception as e:
             self.stats["files_failed"] += 1
-            error_msg = f"✗ Error descargando {artifact_path}: {e}"
+            error_msg = f"✗ Error downloading {artifact_path}: {e}"
             logger.error(error_msg)
             self.stats["errors"].append(error_msg)
             return False
 
     def download_all(self):
-        """Descarga todos los artefactos del repositorio."""
-        self.start_time = time.time()  # Capturar tiempo de inicio
+        """Downloads all artifacts from the repository."""
+        self.start_time = time.time()  # Capture start time
 
         logger.info("=" * 70)
-        logger.info("🚀 INICIANDO DESCARGA DE REPOSITORIO MAVEN")
+        logger.info("🚀 STARTING MAVEN REPOSITORY DOWNLOAD")
         logger.info("=" * 70)
         logger.info(f"URL: {REPSY_BASE}")
-        logger.info(f"Destino: {self.backup_dir.resolve()}")
+        logger.info(f"Destination: {self.backup_dir.resolve()}")
         logger.info("=" * 70)
         logger.info("")
 
-        artifacts = self.get_repository_index()
+        artifacts = self.get_index()
 
         if not artifacts:
-            logger.error("❌ No se encontraron artefactos en el repositorio")
+            logger.error("❌ No artifacts found in the repository")
             return False
 
-        logger.info(f"📦 Descargando {len(artifacts)} artefactos...")
+        logger.info(f"📦 Downloading {len(artifacts)} artifacts...")
         logger.info("")
 
-        # Descargar con barra de progreso general
+        # Download with overall progress bar
         for i, artifact in enumerate(
-            tqdm(artifacts, desc="Progreso general", unit="artifact"), 1
+            tqdm(artifacts, desc="Overall progress", unit="artifact"), 1
         ):
             self.download_artifact(artifact)
-            # Pequeña pausa para no saturar el servidor
+            # Small pause to not saturate the server
             time.sleep(0.05)
 
-        self.end_time = time.time()  # Capturar tiempo de fin
+        self.end_time = time.time()  # Capture end time
         self._print_summary()
         return True
 
     def _format_time(self, seconds):
-        """Formatea segundos a formato legible (hh:mm:ss)."""
+        """Formats seconds to readable format (hh:mm:ss)."""
         hours = int(seconds // 3600)
         minutes = int((seconds % 3600) // 60)
         secs = int(seconds % 60)
@@ -290,15 +290,15 @@ class MavenRepositoryDownloader:
             return f"{secs}s"
 
     def _calculate_speed(self, total_bytes, total_seconds):
-        """Calcula la velocidad promedio en MB/s."""
+        """Calculates the average speed in MB/s."""
         if total_seconds <= 0:
             return 0
         total_mb = total_bytes / (1024 * 1024)
         return total_mb / total_seconds
 
     def _print_summary(self):
-        """Imprime resumen de la descarga."""
-        # Calcular tiempo total y velocidad
+        """Prints download summary."""
+        # Calculate total time and speed
         total_seconds = (
             self.end_time - self.start_time if self.end_time and self.start_time else 0
         )
@@ -307,43 +307,43 @@ class MavenRepositoryDownloader:
 
         logger.info("")
         logger.info("=" * 70)
-        logger.info("📊 RESUMEN DE DESCARGA")
+        logger.info("📊 DOWNLOAD SUMMARY")
         logger.info("=" * 70)
-        logger.info(f"✓ Descargados:    {self.stats['files_downloaded']:>5} archivos")
+        logger.info(f"✓ Downloaded:    {self.stats['files_downloaded']:>5} files")
         logger.info(
-            f"⊘ Omitidos:      {self.stats['files_skipped']:>5} archivos (ya existentes)"
+            f"⊘ Skipped:      {self.stats['files_skipped']:>5} files (already exist)"
         )
-        logger.info(f"✗ Fallidos:      {self.stats['files_failed']:>5} archivos")
+        logger.info(f"✗ Failed:        {self.stats['files_failed']:>5} files")
         logger.info(
-            f"📈 Tamaño total: {self.stats['total_size'] / (1024 * 1024):>7.2f} MB"
+            f"📈 Total size:   {self.stats['total_size'] / (1024 * 1024):>7.2f} MB"
         )
-        logger.info(f"⏱️  Tiempo total:  {time_formatted:>18}")
-        logger.info(f"📊 Velocidad prom: {speed_mbps:>7.2f} MB/s")
+        logger.info(f"⏱️  Total time:    {time_formatted:>18}")
+        logger.info(f"📊 Avg speed:     {speed_mbps:>7.2f} MB/s")
 
         if self.stats["errors"]:
             logger.info("")
-            logger.info("⚠️  ERRORES ENCONTRADOS:")
+            logger.info("⚠️  ERRORS ENCOUNTERED:")
             for error in self.stats["errors"][:15]:
                 logger.info(f"  {error}")
             if len(self.stats["errors"]) > 15:
-                logger.info(f"  ... y {len(self.stats['errors']) - 15} errores más")
+                logger.info(f"  ... and {len(self.stats['errors']) - 15} more errors")
 
         logger.info("")
-        logger.info(f"📝 Log guardado en: {LOG_FILE}")
+        logger.info(f"📝 Log saved at: {LOG_FILE}")
         logger.info("=" * 70)
 
 
 def main():
-    """Función principal."""
+    """Main function."""
     try:
         downloader = MavenRepositoryDownloader(BACKUP_DIR)
         success = downloader.download_all()
         return 0 if success else 1
     except KeyboardInterrupt:
-        logger.info("\n⏸  Descarga cancelada por el usuario")
+        logger.info("\n⏸  Download canceled by user")
         return 1
     except Exception as e:
-        logger.error(f"❌ Error fatal: {e}", exc_info=True)
+        logger.error(f"❌ Fatal error: {e}", exc_info=True)
         return 1
 
 

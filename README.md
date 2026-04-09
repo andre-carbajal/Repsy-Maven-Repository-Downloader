@@ -1,147 +1,147 @@
 # Repsy Maven Repository Downloader
 
-Script Python para descargar un repositorio Maven completo desde Repsy, manteniendo la estructura estándar de Maven.
+Python script to download a complete Maven repository from Repsy, maintaining the standard Maven structure.
 
-## Características
+## Features
 
-- ✅ Descarga todos los artefactos y metadata del repositorio
-- ✅ Mantiene la estructura Maven estándar (groupId/artifactId/version)
-- ✅ Actualiza archivos existentes automáticamente
-- ✅ Logs detallados de cada descarga
-- ✅ Manejo de errores y reintentos
-- ✅ Barra de progreso en tiempo real
+- ✅ Downloads all artifacts and metadata from the repository
+- ✅ Maintains the standard Maven structure (groupId/artifactId/version)
+- ✅ Automatically updates existing files
+- ✅ Detailed logs for each download
+- ✅ Error handling and retries
+- ✅ Real-time progress bar
 
-## Requisitos Previos
+## Prerequisites
 
 - Python 3.9+
-- `uv` (gestor de paquetes Python moderno)
+- `uv` (modern Python package manager)
 
-Instala `uv` desde: https://astral.sh/uv/
+Install `uv` from: https://astral.sh/uv/
 
-## Instalación
+## Installation
 
-### 1. Clonar o descargar el proyecto
+### 1. Clone or download the project
 
 ```bash
 cd RepsyScraper
 ```
 
-### 2. Inicializar el entorno con `uv`
+### 2. Initialize the environment with `uv`
 
 ```bash
 uv sync
 ```
 
-Este comando:
-- Crea un entorno virtual
-- Instala las dependencias especificadas en `pyproject.toml`
+This command:
+- Creates a virtual environment
+- Installs dependencies specified in `pyproject.toml`
 
-## Configuración
+## Configuration
 
-### 1. Crear archivo `.env`
+### 1. Create `.env` file
 
-Copia el archivo `.env.example` y renómbralo a `.env`:
+Copy the `.env.example` file and rename it to `.env`:
 
 ```bash
 cp .env.example .env
 ```
 
-### 2. Verificar configuración
+### 2. Verify configuration
 
-El archivo `.env` solo contiene una variable:
+The `.env` file contains only one variable:
 
 ```env
 MAVEN_BACKUP_DIR=./backup
 ```
 
-## Uso
+## Usage
 
-### Ejecutar la descarga
+### Run the download
 
 ```bash
 uv run scripts/download_maven_repo.py
 ```
 
-O si prefieres activar el entorno primero:
+Or if you prefer to activate the environment first:
 
 ```bash
-source .venv/bin/activate  # En Linux/Mac
+source .venv/bin/activate  # On Linux/Mac
 python scripts/download_maven_repo.py
 ```
 
-### Salida esperada
+### Expected output
 
 ```
 ======================================================================
-🚀 INICIANDO DESCARGA DE REPOSITORIO MAVEN
+🚀 STARTING MAVEN REPOSITORY DOWNLOAD
 ======================================================================
 URL: https://repo.repsy.io/mvn/anvian/anvians-lib/
-Destino: /Volumes/External/Personal/RepsyScraper/backup
+Destination: /Volumes/External/Personal/RepsyScraper/backup
 ======================================================================
 
-Obteniendo índice del repositorio...
-Rastreo completado: 2555 artefactos en 146 directorios
-📦 Descargando 2555 artefactos...
+Getting repository index...
+Crawl completed: 2555 artifacts in 146 directories
+📦 Downloading 2555 artifacts...
 
-Progreso general: |████████████████████| 100%
+Overall progress: |████████████████████| 100%
 
-✓ Descargado: net/anvian/anvianslib/anvianslib-common-1.19/maven-metadata.xml (0.4 KB)
-✓ Descargado: net/anvian/anvianslib/anvianslib-common-1.19/maven-metadata.xml.md5 (0.0 KB)
+✓ Downloaded: net/anvian/anvianslib/anvianslib-common-1.19/maven-metadata.xml (0.4 KB)
+✓ Downloaded: net/anvian/anvianslib/anvianslib-common-1.19/maven-metadata.xml.md5 (0.0 KB)
 ...
 
 ======================================================================
-📊 RESUMEN DE DESCARGA
+📊 DOWNLOAD SUMMARY
 ======================================================================
-✓ Descargados:     2555 archivos
-⊘ Omitidos:          0 archivos (ya existentes)
-✗ Fallidos:          0 archivos
-📈 Tamaño total:  542.30 MB
+✓ Downloaded:     2555 files
+⊘ Skipped:           0 files (already exist)
+✗ Failed:            0 files
+📈 Total size:  542.30 MB
 
-📝 Log guardado en: ./backup/logs/download_20260408_225830.log
+📝 Log saved in: ./backup/logs/download_20260408_225830.log
 ======================================================================
 ```
 
-## Estructura de Archivos
+## File Structure
 
 ```
 RepsyScraper/
-├── .env                           # Configuración (git ignored)
-├── .env.example                   # Plantilla de configuración
-├── .gitignore                     # Archivos ignorados por git
-├── .venv/                         # Entorno virtual (creado con uv sync)
-├── pyproject.toml                 # Dependencias y configuración
+├── .env                           # Configuration (git ignored)
+├── .env.example                   # Configuration template
+├── .gitignore                     # Git ignored files
+├── .venv/                         # Virtual environment (created with uv sync)
+├── pyproject.toml                 # Dependencies and configuration
 ├── scripts/
-│   ├── download_maven_repo.py     # Script principal de descarga
-│   ├── monitor.py                 # Monitor de progreso en tiempo real
-│   └── list_logs.py               # Listar y consultar logs
-├── backup/                        # Carpeta de destino
-│   ├── logs/                      # Logs de descargas (uno por ejecución)
-│   └── net/anvian/anvianslib/     # Estructura Maven
+│   ├── download_maven_repo.py     # Main download script
+│   ├── monitor.py                 # Real-time progress monitor
+│   └── list_logs.py               # List and query logs
+├── backup/                        # Destination folder
+│   ├── logs/                      # Download logs (one per execution)
+│   └── net/anvian/anvianslib/     # Maven structure
 │       ├── anvianslib-common-1.19/
 │       ├── anvianslib-common-1.20/
 │       ├── anvianslib-fabric-1.19/
 │       └── ...
-└── README.md                      # Este archivo
+└── README.md                      # This file
 ```
 
-## Scripts Auxiliares
+## Auxiliary Scripts
 
-### Monitor de Progreso
+### Progress Monitor
 
-Para ver el progreso de descarga en tiempo real:
+To see the download progress in real-time:
 
 ```bash
 uv run scripts/monitor.py
 ```
 
-Muestra:
-- Número de archivos descargados
-- Tamaño total en tiempo real
-- Se actualiza cada segundo
+Displays:
+- Number of files downloaded
+- Total size in real-time
+- Updates every second
 
-### Listar Logs
+### List Logs
 
-Para ver todos los logs disponibles:
+To see all available logs:
 
 ```bash
 uv run scripts/list_logs.py
@@ -149,80 +149,80 @@ uv run scripts/list_logs.py
 
 ## Logs
 
-Cada ejecución genera un log en `backup/logs/` con timestamp:
+Each execution generates a log in `backup/logs/` with timestamp:
 
 ```bash
-# Ver el log más reciente
+# View the most recent log
 tail -f backup/logs/download_*.log
 
-# Contar archivos descargados exitosamente
-grep "✓ Descargado" backup/logs/download_*.log | wc -l
+# Count successfully downloaded files
+grep "✓ Downloaded" backup/logs/download_*.log | wc -l
 
-# Ver errores
+# View errors
 grep "✗ Error" backup/logs/download_*.log
 ```
 
-Los logs incluyen:
-- Archivos descargados exitosamente con tamaño
-- Archivos omitidos (ya existen)
-- Errores y excepciones
-- Resumen final con estadísticas completas
+Logs include:
+- Successfully downloaded files with size
+- Skipped files (already exist)
+- Errors and exceptions
+- Final summary with complete statistics
 
-## Comportamiento de Descargas
+## Download Behavior
 
-| Escenario | Acción |
-|-----------|--------|
-| Archivo no existe | Descargar |
-| Archivo existe, mismo tamaño | Omitir (ya está actualizado) |
-| Archivo existe, tamaño diferente | Actualizar |
-| Error de conexión | Registrar error y continuar |
+| Scenario | Action |
+|----------|--------|
+| File does not exist | Download |
+| File exists, same size | Skip (already up-to-date) |
+| File exists, different size | Update |
+| Connection error | Log error and continue |
 
 ## Troubleshooting
 
-### Error: `No se encontraron artefactos en el repositorio`
+### Error: `No artifacts found in repository`
 
-Verifica que tengas conexión a internet y que la URL sea correcta:
+Verify that you have internet connection and the URL is correct:
 ```bash
 curl -I https://repo.repsy.io/mvn/anvian/anvians-lib/
 ```
 
-Debería devolver `200 OK`.
+Should return `200 OK`.
 
-### Script lento o se congela
+### Script is slow or hangs
 
-- Es normal si hay ~2500 artefactos (la descarga completa tarda ~1-2 horas)
-- Revisa los logs: `tail -f backup/logs/download_*.log`
-- Puedes cancelar con `Ctrl+C` y reiniciar (resume automáticamente detectando archivos incompletos)
+- It's normal if there are ~2500 artifacts (full download takes ~1-2 hours)
+- Check the logs: `tail -f backup/logs/download_*.log`
+- You can cancel with `Ctrl+C` and restart (automatically resumes by detecting incomplete files)
 
-### Descargas incompletas
+### Incomplete downloads
 
-El script detecta archivos incompletos por tamaño y los reintenta:
+The script detects incomplete files by size and retries them:
 ```bash
 uv run scripts/download_maven_repo.py
 ```
 
-## Seguridad
+## Security
 
-- ✅ Repositorio público (no requiere credenciales)
-- ✅ Archivo `.env` está en `.gitignore` (no se versionará)
-- ✅ HTTPS para todas las conexiones
-- ✅ Sin almacenamiento de datos sensibles
+- ✅ Public repository (no credentials required)
+- ✅ `.env` file is in `.gitignore` (will not be versioned)
+- ✅ HTTPS for all connections
+- ✅ No sensitive data storage
 
-## Desarrollo
+## Development
 
-### Agregar dependencias
+### Add dependencies
 
 ```bash
-uv add nombre_paquete
+uv add package_name
 ```
 
-### Actualizar dependencias
+### Update dependencies
 
 ```bash
 uv sync --upgrade
 ```
 
-### Ver qué está instalado
+### View what's installed
 
 ```bash
 uv pip list

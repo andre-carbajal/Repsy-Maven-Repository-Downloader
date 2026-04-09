@@ -1,44 +1,44 @@
-## 🚀 INICIO RÁPIDO
+## 🚀 QUICK START
 
-### 1. Primera vez: Inicializar entorno
+### 1. First time: Initialize environment
 ```bash
 cd /Volumes/External/Personal/RepsyScraper
 uv sync
 ```
 
-### 2. Ejecutar la descarga
+### 2. Run the download
 ```bash
 uv run scripts/download_maven_repo.py
 ```
 
-### 3. Monitorear progreso (otra terminal)
+### 3. Monitor progress (another terminal)
 ```bash
 uv run scripts/monitor.py
 ```
 
-## 📝 COMANDOS ÚTILES
+## 📝 USEFUL COMMANDS
 
-### Ver logs más recientes
+### View latest logs
 ```bash
 tail -f backup/logs/download_*.log
 ```
 
-### Contar archivos descargados
+### Count downloaded files
 ```bash
 find backup -type f | grep -v logs | wc -l
 ```
 
-### Ver tamaño total descargado
+### View total download size
 ```bash
 du -sh backup/
 ```
 
-### Buscar un artefacto específico
+### Search for a specific artifact
 ```bash
 find backup -name "*anvianslib-common*"
 ```
 
-### Comprimir para transferir
+### Compress for transfer
 ```bash
 tar -czf anvians-lib-backup.tar.gz backup/
 ls -lh anvians-lib-backup.tar.gz
@@ -46,28 +46,28 @@ ls -lh anvians-lib-backup.tar.gz
 
 ## 🔍 TROUBLESHOOTING
 
-### El script se detiene
-- Revisa el log: `tail -f backup/logs/download_*.log`
-- Reinicia: `uv run scripts/download_maven_repo.py` (resume automáticamente)
+### Script stops
+- Check the log: `tail -f backup/logs/download_*.log`
+- Restart: `uv run scripts/download_maven_repo.py` (automatically resumes)
 
-### Error de conexión
-- Verifica internet: `curl -I https://repo.repsy.io/mvn/anvian/anvians-lib/`
-- Espera un momento y reinicia
+### Connection error
+- Verify internet: `curl -I https://repo.repsy.io/mvn/anvian/anvians-lib/`
+- Wait a moment and restart
 
-### Quiero saber cuántos archivos faltan
-- En el log: busca "✗ Fallidos"
-- O: `grep "✗ Error" backup/logs/download_*.log | wc -l`
+### I want to know how many files are missing
+- In the log: search for "✗ Failed"
+- Or: `grep "✗ Error" backup/logs/download_*.log | wc -l`
 
-## 📊 QUÉ ESPERAR
+## 📊 WHAT TO EXPECT
 
-- **Duración**: 1-2 horas (2555 archivos)
-- **Tamaño**: ~550 MB
-- **Velocidad**: Depende de tu conexión y del servidor de Repsy
-- **Resumible**: Si se interrumpe, corre el script de nuevo - retoma donde dejó
+- **Duration**: 1-2 hours (2555 files)
+- **Size**: ~550 MB
+- **Speed**: Depends on your connection and Repsy server
+- **Resumable**: If interrupted, run the script again - it picks up where it left off
 
-## 💾 DESPUÉS DE DESCARGAR
+## 💾 AFTER DOWNLOADING
 
-El repositorio estará en `./backup/` con estructura Maven:
+The repository will be in `./backup/` with Maven structure:
 
 ```
 backup/net/anvian/anvianslib/
@@ -78,7 +78,7 @@ backup/net/anvian/anvianslib/
 │   └── [checksums: .md5, .sha1, .sha256, .sha512]
 ├── anvianslib-common-1.20/
 ├── anvianslib-fabric-1.19/
-└── [más artefactos...]
+└── [more artifacts...]
 ```
 
-Para transferir a otra plataforma, simplemente copia `./backup/` o comprímelo.
+To transfer to another platform, simply copy `./backup/` or compress it.
