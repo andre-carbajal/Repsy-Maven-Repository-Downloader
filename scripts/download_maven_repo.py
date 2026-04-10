@@ -8,8 +8,11 @@ import os
 import sys
 import logging
 import re
+import argparse
+import threading
 from pathlib import Path
 from datetime import datetime
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import requests
 from tqdm import tqdm
 from dotenv import load_dotenv
@@ -38,8 +41,9 @@ logger = logging.getLogger(__name__)
 
 
 class MavenRepositoryDownloader:
-    def __init__(self, backup_dir):
+    def __init__(self, backup_dir, workers=1):
         self.backup_dir = Path(backup_dir)
+        self.workers = max(1, workers)
         self.session = requests.Session()
         self.session.headers.update({"User-Agent": "Maven-Repository-Downloader/1.0"})
         self.stats = {
@@ -49,6 +53,7 @@ class MavenRepositoryDownloader:
             "total_size": 0,
             "errors": [],
         }
+        self._stats_lock = threading.Lock()
         self.start_time = None
         self.end_time = None
 
@@ -183,64 +188,87 @@ class MavenRepositoryDownloader:
         )
         return artifacts
 
-    def download_artifact(self, artifact_path):
+    def _get_session(self):
+        """Returns a thread-local requests session for parallel downloads."""
+        local = threading.local()
+        if not hasattr(local, "session"):
+            local.session = requests.Session()
+            local.session.headers.update(
+                {"User-Agent": "Maven-Repository-Downloader/1.0"}
+            )
+        return local.session
+
+    def download_artifact(self, artifact_path, session=None):
         """Downloads a single artifact."""
         url = f"{REPSY_BASE}{artifact_path}"
         local_path = self.backup_dir / artifact_path
+        session = session or self.session
 
         # Create directory if it doesn't exist
         local_path.parent.mkdir(parents=True, exist_ok=True)
 
         try:
             # HEAD request to get file info
-            head_response = self.session.head(url, timeout=15, allow_redirects=True)
+            head_response = session.head(url, timeout=15, allow_redirects=True)
             remote_size = int(head_response.headers.get("Content-Length", 0))
 
             # Check if file already exists and has the same size
             if local_path.exists():
                 local_size = local_path.stat().st_size
                 if local_size == remote_size and remote_size > 0:
-                    self.stats["files_skipped"] += 1
+                    with self._stats_lock:
+                        self.stats["files_skipped"] += 1
                     logger.debug(f"⊘ Skipped (exists): {artifact_path}")
                     return True
 
             # Download the file
-            response = self.session.get(
+            response = session.get(
                 url, timeout=30, stream=True, allow_redirects=True
             )
             response.raise_for_status()
 
             total_size = int(response.headers.get("Content-Length", 0))
 
+            # Disable per-file progress bar in parallel mode to keep output clean
+            show_file_bar = self.workers == 1
+
             with open(local_path, "wb") as f:
-                with tqdm(
-                    total=total_size,
-                    unit="B",
-                    unit_scale=True,
-                    leave=False,
-                    desc=artifact_path[:50],
-                ) as pbar:
+                if show_file_bar:
+                    with tqdm(
+                        total=total_size,
+                        unit="B",
+                        unit_scale=True,
+                        leave=False,
+                        desc=artifact_path[:50],
+                    ) as pbar:
+                        for chunk in response.iter_content(chunk_size=8192):
+                            if chunk:
+                                f.write(chunk)
+                                pbar.update(len(chunk))
+                else:
                     for chunk in response.iter_content(chunk_size=8192):
                         if chunk:
                             f.write(chunk)
-                            pbar.update(len(chunk))
 
-            self.stats["files_downloaded"] += 1
-            self.stats["total_size"] += total_size
+            with self._stats_lock:
+                self.stats["files_downloaded"] += 1
+                self.stats["total_size"] += total_size
             logger.info(f"✓ Downloaded: {artifact_path} ({total_size / 1024:.1f} KB)")
             return True
 
         except requests.exceptions.Timeout:
-            self.stats["files_failed"] += 1
-            error_msg = f"✗ Timeout downloading {artifact_path}"
+            with self._stats_lock:
+                self.stats["files_failed"] += 1
+                error_msg = f"✗ Timeout downloading {artifact_path}"
+                self.stats["errors"].append(error_msg)
             logger.error(error_msg)
-            self.stats["errors"].append(error_msg)
             return False
         except Exception as e:
-            self.stats["files_failed"] += 1
-            error_msg = f"✗ Error downloading {artifact_path}: {e}"
+            with self._stats_lock:
+                self.stats["files_failed"] += 1
+                error_msg = f"✗ Error downloading {artifact_path}: {e}"
+                self.stats["errors"].append(error_msg)
             logger.error(error_msg)
-            self.stats["errors"].append(error_msg)
             return False
 
     def download_all(self):
@@ -252,6 +280,7 @@ class MavenRepositoryDownloader:
         logger.info("=" * 70)
         logger.info(f"URL: {REPSY_BASE}")
         logger.info(f"Destination: {self.backup_dir.resolve()}")
+        logger.info(f"Mode: {'parallel (' + str(self.workers) + ' workers)' if self.workers > 1 else 'sequential'}")
         logger.info("=" * 70)
         logger.info("")
 
@@ -264,17 +293,45 @@ class MavenRepositoryDownloader:
         logger.info(f"📦 Downloading {len(artifacts)} artifacts...")
         logger.info("")
 
-        # Download with overall progress bar
-        for i, artifact in enumerate(
-            tqdm(artifacts, desc="Overall progress", unit="artifact"), 1
-        ):
-            self.download_artifact(artifact)
-            # Small pause to not saturate the server
-            time.sleep(0.05)
+        if self.workers > 1:
+            self._download_parallel(artifacts)
+        else:
+            self._download_sequential(artifacts)
 
         self.end_time = time.time()  # Capture end time
         self._print_summary()
         return True
+
+    def _download_sequential(self, artifacts):
+        """Downloads artifacts one by one."""
+        for artifact in tqdm(artifacts, desc="Overall progress", unit="artifact"):
+            self.download_artifact(artifact)
+            # Small pause to not saturate the server
+            time.sleep(0.05)
+
+    def _download_parallel(self, artifacts):
+        """Downloads artifacts in parallel using a thread pool."""
+        with tqdm(total=len(artifacts), desc="Overall progress", unit="artifact") as pbar:
+            with ThreadPoolExecutor(max_workers=self.workers) as executor:
+                # Each thread gets its own session
+                sessions = {}
+
+                def _worker(artifact_path):
+                    tid = threading.current_thread().ident
+                    if tid not in sessions:
+                        sessions[tid] = requests.Session()
+                        sessions[tid].headers.update(
+                            {"User-Agent": "Maven-Repository-Downloader/1.0"}
+                        )
+                    return self.download_artifact(artifact_path, session=sessions[tid])
+
+                futures = {
+                    executor.submit(_worker, artifact): artifact
+                    for artifact in artifacts
+                }
+
+                for future in as_completed(futures):
+                    pbar.update(1)
 
     def _format_time(self, seconds):
         """Formats seconds to readable format (hh:mm:ss)."""
@@ -333,10 +390,27 @@ class MavenRepositoryDownloader:
         logger.info("=" * 70)
 
 
+def parse_args():
+    """Parses command-line arguments."""
+    parser = argparse.ArgumentParser(
+        description="Download a complete Maven repository from Repsy."
+    )
+    parser.add_argument(
+        "-p",
+        "--parallel",
+        type=int,
+        default=1,
+        metavar="N",
+        help="Number of parallel download threads (default: 1 = sequential)",
+    )
+    return parser.parse_args()
+
+
 def main():
     """Main function."""
+    args = parse_args()
     try:
-        downloader = MavenRepositoryDownloader(BACKUP_DIR)
+        downloader = MavenRepositoryDownloader(BACKUP_DIR, workers=args.parallel)
         success = downloader.download_all()
         return 0 if success else 1
     except KeyboardInterrupt:

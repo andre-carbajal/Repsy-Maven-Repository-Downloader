@@ -83,9 +83,21 @@ python scripts/download_maven_repo.py
 ### Run the download
 
 ```bash
+# Sequential (default)
 uv run scripts/download_maven_repo.py
+
+# Parallel — 4 threads
+uv run scripts/download_maven_repo.py --parallel 4
+
+# Short form
+uv run scripts/download_maven_repo.py -p 8
 ```
 
+| Flag | Description |
+|---|---|
+| `-p N` / `--parallel N` | Number of download threads (default: `1` = sequential) |
+
+> **Tip:** A value of `4`–`8` is usually a good balance. Too many threads may cause rate-limiting or connection errors from the server.
 
 ## Logs
 
