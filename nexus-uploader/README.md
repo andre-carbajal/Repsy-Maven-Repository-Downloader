@@ -37,21 +37,6 @@ Automatic uploading of Maven artifacts to Nexus 3 with checksum validation and p
 
 ## 🚀 Quick Setup
 
-### Option 1: Automatic setup (recommended)
-
-```bash
-cd nexus-uploader
-./setup.sh
-```
-
-This script:
-- Creates a virtual environment
-- Installs dependencies
-- Creates `.env` (if not exists)
-- Prompts you to enter credentials
-
-### Option 2: Manual setup
-
 ```bash
 cd nexus-uploader
 
@@ -60,51 +45,43 @@ python3 -m venv venv
 source venv/bin/activate
 
 # Install dependencies
-pip install -r requirements.txt
+uv sync
 
 # Configure credentials
 cp .env.example .env
 # Edit .env with your credentials
 ```
 
-### 3. Verify Configuration
-
-Open `config.yaml` and verify:
-- `nexus.url`: Should be `http://nexus.home`
-- `nexus.repository`: Should be `maven-releases`
-- `upload.backup_path`: Path to artifacts (`../backup/net/anvian`)
-- `upload.max_workers`: Parallel workers (recommended 5 for 32+ artifacts)
-
 ## 📖 Usage
 
 ### Normal upload (validate + upload)
 
 ```bash
-python upload.py
+uv run upload.py
 ```
 
 ### Dry-run mode (simulate without uploading)
 
 ```bash
-python upload.py --dry-run
+uv run upload.py --dry-run
 ```
 
 ### Verify checksums only
 
 ```bash
-python upload.py --verify-only
+uv run upload.py --verify-only
 ```
 
 ### Upload a specific artifact
 
 ```bash
-python upload.py --artifact anvianslib-fabric-1.20
+uv run upload.py --artifact anvianslib-fabric-1.20
 ```
 
 ### Use alternative config file
 
 ```bash
-python upload.py --config my-config.yaml
+uv run upload.py --config my-config.yaml
 ```
 
 ## 🔍 Execution Flow
@@ -162,60 +139,6 @@ Logs are saved to `logs/upload.log` with:
 - Errors and retries
 - Final summary
 
-## 🛡️ Security
-
-- ✅ **Don't commit credentials**: `.env` is in `.gitignore`
-- ✅ **Use env vars**: Credentials are loaded from environment variables
-- ✅ **API token recommended**: Use an API token instead of password in `NEXUS_PASSWORD`
-- ✅ **Pre-upload validation**: Checksums verified before uploading
-- ✅ **Post-upload verification**: Confirmation that files exist in Nexus
-
-## ⚙️ Advanced Configuration
-
-### Increase parallel workers
-
-Edit `config.yaml`:
-```yaml
-upload:
-  max_workers: 10  # More threads for faster uploads
-```
-
-### Change timeout
-
-```yaml
-upload:
-  timeout_seconds: 120  # Increase if connection is slow
-```
-
-### Disable checksum validation
-
-```yaml
-validation:
-  verify_checksums: false
-```
-
-## 🐛 Troubleshooting
-
-### Error: "NEXUS_USERNAME and NEXUS_PASSWORD env vars required"
-- Verify that `.env` exists and is complete
-- Or set variables manually: `export NEXUS_USERNAME=...`
-
-### Error: "No artifacts found"
-- Verify that `backup_path` in `config.yaml` is correct
-- Verify folder structure is: `backup/net/anvian/[artifact]/[version]/`
-
-### Checksum validation fails
-- Some files may be corrupted
-- Verify integrity of `backup/` from original source
-
-### Upload is very slow
-- Increase `max_workers` in `config.yaml`
-- Verify connection to Nexus
-- Check latency: `ping nexus.home`
-
-### Timeout on large files
-- Increase `timeout_seconds` in `config.yaml`
-- Reduce `max_workers` for less concurrency
 
 ## 📝 Expected File Structure
 
@@ -239,18 +162,9 @@ backup/
         └── ... (32 artifacts total)
 ```
 
-## 🔗 Useful URLs
-
-- Nexus: http://nexus.home
-- Maven Release Repository: http://nexus.home/repository/maven-releases
-- Nexus REST API: http://nexus.home/service/rest/v1
-
 ## 📞 Support
 
 - Check logs in `logs/upload.log`
 - Use `--dry-run` to test without making changes
 - Use `--verify-only` to validate checksums only
 
-## 📄 License
-
-Internal use - RepsyScraper Project
