@@ -1,0 +1,38 @@
+nexus:
+  # URL base de Nexus 3 (sin trailing slash)
+  url: "http://nexus.home"
+  
+  # Nombre del repositorio Maven donde subir
+  repository: "maven-releases"
+
+upload:
+  # Ruta a la carpeta backup con los artefactos
+  # Estructura esperada: backup/net/anvian/[artifact-id]/[version]/
+  backup_path: "../backup/net/anvian"
+  
+  # Simular upload sin subir realmente
+  dry_run: false
+  
+  # Número de workers paralelos (5 recomendado para 32+ artefactos)
+  max_workers: 5
+  
+  # Timeout en segundos para cada upload
+  timeout_seconds: 60
+
+validation:
+  # Validar checksums antes de subir
+  verify_checksums: true
+  
+  # Algoritmos de checksum a validar
+  # (SHA512, SHA256, SHA1, MD5)
+  algorithms: 
+    - sha1
+    - sha256
+    - md5
+
+logging:
+  # Nivel de log: DEBUG, INFO, WARNING, ERROR
+  level: "INFO"
+  
+  # Archivo de log
+  file: "logs/upload.log"
